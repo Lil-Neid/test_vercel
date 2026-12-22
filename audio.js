@@ -213,6 +213,20 @@ class SoundEngine {
     this.noiseAt(this.ctx.currentTime, 0.18, 0.14, 700);
   }
 
+  alert() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.toneAt(220, "square", t, 0.12, 0.18);
+    this.toneAt(185, "square", t + 0.12, 0.16, 0.18);
+    this.noiseAt(t, 0.2, 0.06, 900);
+  }
+
+  rustle() {
+    if (!this.ctx) return;
+    this.noiseAt(this.ctx.currentTime, 0.22, 0.16, 2600);
+    this.noiseAt(this.ctx.currentTime + 0.08, 0.14, 0.1, 1800);
+  }
+
   jingle(notes, stepDur = 0.13, type = "square") {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;

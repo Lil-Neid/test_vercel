@@ -50,6 +50,12 @@ LEVELS.forEach((level, idx) => {
   assert.ok(level.itemLabel, `${label}: missing itemLabel`);
   assert.ok(level.exitLabel, `${label}: missing exitLabel`);
   assert.ok(level.theme && level.theme.wall && level.theme.floorA, `${label}: missing theme`);
+  assert.ok(
+    ["bush", "bookshelf", "desk", "stall", "aula"].includes(level.theme.style),
+    `${label}: theme.style must be a known room style, got ${level.theme.style}`,
+  );
+  assert.ok(typeof level.theme.effectHint === "string" && level.theme.effectHint.length > 0, `${label}: missing effectHint`);
+  assert.ok(level.theme.boss && level.theme.boss.name && level.theme.boss.accessory, `${label}: missing boss info`);
 
   const map = level.map;
   assert.ok(map.length >= 9, `${label}: map too short`);
@@ -61,6 +67,8 @@ LEVELS.forEach((level, idx) => {
   let items = 0;
   let hearts = 0;
   let enemies = 0;
+  let bosses = 0;
+  let effectTiles = 0;
   let start = null;
 
   map.forEach((rowStr, y) => {
@@ -75,7 +83,9 @@ LEVELS.forEach((level, idx) => {
       if (ch === "o") items++;
       if (ch === "+") hearts++;
       if (ch === "T" || ch === "D") enemies++;
-      assert.ok("#.PXo+TD".includes(ch), `${label}: unknown char '${ch}' at ${x},${y}`);
+      if (ch === "Q") bosses++;
+      if ("%rnbwsR".includes(ch)) effectTiles++;
+      assert.ok("#.PXo+TDQ%rnbwsR".includes(ch), `${label}: unknown char '${ch}' at ${x},${y}`);
     });
   });
 
@@ -85,12 +95,14 @@ LEVELS.forEach((level, idx) => {
   assert.equal(exits, 1, `${label}: exactly one exit required`);
   assert.ok(items >= 3, `${label}: at least 3 collectibles required, got ${items}`);
   assert.ok(enemies >= 1, `${label}: at least 1 enemy required`);
+  assert.equal(bosses, 1, `${label}: exactly one dosen boss (Q) required`);
+  assert.ok(effectTiles >= 2, `${label}: at least 2 room-effect tiles required, got ${effectTiles}`);
 
-  // Items/hearts/enemies must be reachable WITHOUT passing through the locked exit.
+  // Items/hearts/enemies/boss/effect tiles must be reachable WITHOUT passing through the locked exit.
   const reachableNoExit = bfs(map, start, ["X"]);
   map.forEach((rowStr, y) => {
     [...rowStr].forEach((ch, x) => {
-      if (["o", "+", "T", "D"].includes(ch)) {
+      if (["o", "+", "T", "D", "Q", "%", "r", "n", "b", "w", "s", "R"].includes(ch)) {
         assert.ok(
           reachableNoExit.has(`${x},${y}`),
           `${label}: '${ch}' at ${x},${y} unreachable without exit (soft-lock risk)`,
@@ -105,7 +117,7 @@ LEVELS.forEach((level, idx) => {
   map.forEach((rowStr, y) => [...rowStr].forEach((ch, x) => { if (ch === "X") exitPos = { x, y }; }));
   assert.ok(reachableOpen.has(`${exitPos.x},${exitPos.y}`), `${label}: exit unreachable from start`);
 
-  console.log(`ok - ${label}: items=${items} hearts=${hearts} enemies=${enemies} size=${width}x${map.length}`);
+  console.log(`ok - ${label}: items=${items} hearts=${hearts} enemies=${enemies} boss=${level.theme.boss.name} effectTiles=${effectTiles} size=${width}x${map.length}`);
 });
 
 // ---- AUDIO (no AudioContext: must never throw) ----
@@ -126,6 +138,8 @@ sound.pickup(2);
 sound.heart();
 sound.doorUnlock();
 sound.hurt();
+sound.alert();
+sound.rustle();
 sound.levelComplete();
 sound.gameOver();
 sound.victory();

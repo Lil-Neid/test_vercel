@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const pageUrl = "file:///" + path.join(rootDir, "index.html").replace(/\\/g, "/");
+const pageUrl = "file:///" + path.join(rootDir, "index.html").replace(/\\/g, "/") + "?debug=1";
 
 const edgeCandidates = [
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -176,6 +176,32 @@ try {
   await evaluate(`document.getElementById('resumeBtn').click()`);
   await sleep(200);
   assert(await evaluate(`document.getElementById('pauseScreen').hidden`), "resume button closes pause overlay");
+
+  // Dosen boss: teleport into the player's corridor -> must spot & chase.
+  assert(await evaluate(`!!(window.__kampusDebug && window.__kampusDebug.getBoss())`), "dosen boss exists");
+  await evaluate(`window.__kampusDebug.teleportBoss(3, 1)`);
+  await sleep(600);
+  const bossState1 = await evaluate(`window.__kampusDebug.getBoss().state`);
+  assert(bossState1 === "chase", `dosen chases after seeing player in corridor (got ${bossState1})`);
+
+  // Player hides in tall grass far away -> dosen must stop chasing.
+  await evaluate(`window.__kampusDebug.teleportPlayer(9, 2)`);
+  await evaluate(`window.__kampusDebug.teleportBoss(1, 9)`);
+  await sleep(800);
+  const bossState2 = await evaluate(`window.__kampusDebug.getBoss().state`);
+  assert(bossState2 !== "chase", `dosen loses player hiding in tall grass (got ${bossState2})`);
+
+  // Every themed level loads and renders in the browser with its dosen boss.
+  for (let idx = 1; idx <= 4; idx++) {
+    const started = await evaluate(`window.__kampusDebug.startLevel(${idx})`);
+    assert(started === true, `debug startLevel(${idx}) succeeds`);
+    await sleep(350);
+    assert(await evaluate(`!!window.__kampusDebug.getBoss()`), `level ${idx + 1} has a dosen boss`);
+    assert(
+      await evaluate(`[...document.querySelectorAll('.overlay')].every(o => o.hidden)`),
+      `level ${idx + 1} is playing (no overlay)`,
+    );
+  }
 
   assert(pageErrors.length === 0, `no page JS errors (got: ${pageErrors.join(" | ") || "none"})`);
 
