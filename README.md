@@ -2,8 +2,8 @@
 
 Game web maze 2D pixel bertema kampus. Pemain adalah mahasiswa yang harus
 mengumpulkan semua item wajib di tiap gedung, menghindari monster tugas &
-deadline, lalu mencapai pintu keluar. Nyawa habis = Game Over, lalu ulangi
-level.
+deadline dan dosen bos yang mengejar saat melihat pemain, lalu mencapai
+pintu keluar. Nyawa habis = Game Over, lalu ulangi level.
 
 ## Fitur
 
@@ -11,9 +11,15 @@ level.
   Kantin & Pusat Mahasiswa, Aula Wisuda
 - Sistem 3 nyawa (hearts), heart pickup langka, skor + bonus waktu
 - Monster tugas (kertas marah) dan deadline (alarm) yang berpatroli di maze
+- Dosen bos di tiap level (dosen olahraga, perpustakaan, matematika, kantin,
+  pembimbing) dengan AI patroli → melihat pemain (line-of-sight) → mengejar
+  lewat pathfinding → mencari di posisi terakhir terlihat
+- Ruangan bertema + efek gameplay: dinding semak/rak buku/meja kelas/stall
+  kantin/kursi aula, semak tinggi penyembunyi, karpet senyap, tumpukan buku
+  berisik, bangku lambat, zona papan tulis, tumpahan licin, karpet wisuda
 - Suara in-game prosedural Web Audio: musik chiptune loop + SFX
-  (pickup, pintu terbuka, kena musuh, level selesai, game over, wisuda),
-  tombol mute & slider volume
+  (pickup, pintu terbuka, kena musuh, alert dosen, buku berisik, level
+  selesai, game over, wisuda), tombol mute & slider volume
 - Kontrol keyboard (WASD/panah, P jeda, M mute) dan D-pad sentuh di HP
 - Ringan: tanpa aset gambar/audio eksternal, semua digambar prosedural
   dengan Canvas, cocok dideploy sebagai situs statis (mis. Vercel)
