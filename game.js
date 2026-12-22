@@ -185,7 +185,8 @@
         if (ch === "#") {
           gridRow.push("#");
         } else {
-          gridRow.push(".");
+          // Keep the original char so themed floor/effect tiles can be rendered.
+          gridRow.push(ch);
           if (ch === "P") {
             player.x = cx;
             player.y = cy;
@@ -206,6 +207,19 @@
               dirX: 0,
               dirY: 0,
               speed: isDeadline ? 82 + index * 9 : 54 + index * 7,
+              phase: Math.random() * Math.PI * 2,
+            });
+          } else if (ch === "Q") {
+            enemies.push({
+              type: "dosen",
+              isBoss: true,
+              tileX: col,
+              tileY: row,
+              x: cx,
+              y: cy,
+              dirX: 0,
+              dirY: 0,
+              speed: 64 + index * 6,
               phase: Math.random() * Math.PI * 2,
             });
           }
@@ -530,31 +544,245 @@
     return h % 100;
   }
 
+  const BOOK_COLORS = ["#d93b3b", "#246bff", "#2f9e44", "#ffd23f", "#ff9f1c", "#8f7cc4", "#2ec4b6"];
+
+  function drawWallTile(theme, x, y, col, row) {
+    const style = theme.style || "bush";
+    if (style === "bookshelf") {
+      ctx.fillStyle = theme.wallDark;
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = "#241207";
+      ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+      for (let shelf = 0; shelf < 2; shelf++) {
+        const shelfY = y + 4 + shelf * 14;
+        for (let i = 0; i < 6; i++) {
+          const h = 7 + (hash2(col + i * 3, row + shelf * 5) % 3);
+          ctx.fillStyle = BOOK_COLORS[hash2(col * 7 + i, row * 11 + shelf) % BOOK_COLORS.length];
+          ctx.fillRect(x + 3 + i * 5, shelfY + (9 - h), 3, h);
+        }
+        ctx.fillStyle = theme.wall;
+        ctx.fillRect(x + 2, shelfY + 9, TILE - 4, 2);
+      }
+      return;
+    }
+    if (style === "desk") {
+      ctx.fillStyle = theme.wallDark;
+      ctx.fillRect(x, y, TILE, TILE);
+      // Desk row: wooden desktop, paper, and chair back.
+      ctx.fillStyle = "#b08968";
+      ctx.fillRect(x + 2, y + 8, TILE - 4, 10);
+      ctx.fillStyle = "#8a6844";
+      ctx.fillRect(x + 2, y + 16, TILE - 4, 3);
+      ctx.fillStyle = "#fff8e7";
+      ctx.fillRect(x + 7 + (hash2(col, row) % 8), y + 10, 9, 6);
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(x + 9 + (hash2(col, row) % 8), y + 12, 5, 2);
+      ctx.fillStyle = theme.wall;
+      ctx.fillRect(x + 4, y + 21, TILE - 8, 8);
+      ctx.fillStyle = theme.wallLight;
+      ctx.fillRect(x + 4, y + 21, TILE - 8, 3);
+      return;
+    }
+    if (style === "stall") {
+      ctx.fillStyle = theme.wallDark;
+      ctx.fillRect(x, y, TILE, TILE);
+      // Striped awning.
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i % 2 === 0 ? theme.accent : "#fff8e7";
+        ctx.fillRect(x + i * 8, y + 2, 8, 8);
+        ctx.fillRect(x + i * 8, y + 10, 8, 3);
+      }
+      // Counter with food.
+      ctx.fillStyle = "#8a5a33";
+      ctx.fillRect(x + 2, y + 18, TILE - 4, 11);
+      ctx.fillStyle = "#e8c07a";
+      ctx.beginPath();
+      ctx.arc(x + 9 + (hash2(col, row) % 12), y + 17, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ff9f1c";
+      ctx.beginPath();
+      ctx.arc(x + 9 + (hash2(col, row) % 12), y + 16, 2, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    if (style === "aula") {
+      ctx.fillStyle = theme.wallDark;
+      ctx.fillRect(x, y, TILE, TILE);
+      if (hash2(col, row) < 22) {
+        ctx.fillStyle = theme.accent;
+        ctx.fillRect(x + 2, y, 4, TILE);
+        ctx.fillStyle = "#fff3ae";
+        ctx.fillRect(x + 3, y, 2, TILE);
+      }
+      // Two rows of red auditorium chair backs with gold tops.
+      for (let r = 0; r < 2; r++) {
+        const cy = y + 6 + r * 14;
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = "#b01e2e";
+          ctx.fillRect(x + 4 + i * 10, cy + 3, 7, 9);
+          ctx.fillStyle = theme.accent;
+          ctx.fillRect(x + 4 + i * 10, cy + 3, 7, 2);
+        }
+      }
+      return;
+    }
+    // Default: garden bush/hedge wall.
+    ctx.fillStyle = theme.wallDark;
+    ctx.fillRect(x, y, TILE, TILE);
+    ctx.fillStyle = theme.wall;
+    ctx.fillRect(x + 2, y + 4, TILE - 4, TILE - 8);
+    ctx.fillStyle = theme.wallLight;
+    for (let i = 0; i < 5; i++) {
+      const lx = x + 4 + (hash2(col * 3 + i, row) % 22);
+      const ly = y + 5 + (hash2(col, row * 5 + i) % 20);
+      ctx.fillRect(lx, ly, 6, 4);
+    }
+    if (hash2(col * 9, row * 4) < 30) {
+      ctx.fillStyle = hash2(col, row * 13) < 50 ? "#ff8fab" : "#ffd23f";
+      ctx.fillRect(x + 6 + (hash2(row, col) % 18), y + 6 + (hash2(col * 2, row) % 18), 3, 3);
+    }
+  }
+
+  function drawFloorProp(theme, x, y, col, row) {
+    if (hash2(col * 5, row * 7) >= 20) return;
+    const ox = 6 + (hash2(col, row * 3) % 14);
+    const oy = 8 + (hash2(col * 4, row) % 14);
+    const style = theme.style || "bush";
+    if (style === "bush") {
+      ctx.fillStyle = "#5da24e";
+      ctx.fillRect(x + ox, y + oy + 4, 2, 5);
+      ctx.fillRect(x + ox + 4, y + oy + 2, 2, 7);
+      ctx.fillRect(x + ox + 8, y + oy + 4, 2, 5);
+      if (hash2(col, row * 17) < 45) {
+        ctx.fillStyle = "#ff8fab";
+        ctx.fillRect(x + ox + 3, y + oy, 3, 3);
+      }
+    } else if (style === "bookshelf") {
+      ctx.fillStyle = "#fff8e7";
+      ctx.fillRect(x + ox, y + oy, 7, 5);
+      ctx.fillRect(x + ox + 7, y + oy, 7, 5);
+      ctx.fillStyle = "#d93b3b";
+      ctx.fillRect(x + ox + 6, y + oy, 2, 5);
+    } else if (style === "desk") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + ox, y + oy, 9, 6);
+      ctx.fillStyle = "#246bff";
+      ctx.fillRect(x + ox + 1, y + oy + 1, 7, 1);
+      ctx.fillStyle = "#ffd23f";
+      ctx.fillRect(x + ox + 10, y + oy + 2, 4, 2);
+    } else if (style === "stall") {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x + ox + 4, y + oy + 4, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ff9f1c";
+      ctx.beginPath();
+      ctx.arc(x + ox + 4, y + oy + 3, 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (style === "aula") {
+      ctx.fillStyle = theme.accent;
+      ctx.fillRect(x + ox + 2, y + oy, 2, 7);
+      ctx.fillRect(x + ox, y + oy + 2, 6, 2);
+    }
+  }
+
+  function drawSpecialTile(ch, x, y, col, row) {
+    if (ch === "%") {
+      // Tall grass: hides the player, slows movement.
+      ctx.fillStyle = "rgba(47,82,44,0.75)";
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = "#79a86f";
+      for (let i = 0; i < 6; i++) {
+        const gx = x + 3 + i * 5 + (hash2(col + i, row) % 2);
+        const gh = 12 + (hash2(col * i + 3, row) % 10);
+        ctx.fillRect(gx, y + TILE - gh, 2, gh);
+      }
+      ctx.fillStyle = "#ff8fab";
+      ctx.fillRect(x + 8, y + 8, 3, 3);
+      ctx.fillRect(x + 20, y + 16, 3, 3);
+    } else if (ch === "r") {
+      // Silent library carpet.
+      ctx.fillStyle = "#6d28a8";
+      ctx.fillRect(x + 2, y + 5, TILE - 4, TILE - 10);
+      ctx.fillStyle = "#8b5cf6";
+      ctx.fillRect(x + 5, y + 8, TILE - 10, TILE - 16);
+      ctx.fillStyle = "#ffd23f";
+      ctx.fillRect(x + 13, y + 13, 6, 6);
+    } else if (ch === "n") {
+      // Noisy pile of books.
+      ctx.fillStyle = "#8b5a2b";
+      ctx.fillRect(x + 6, y + 20, 20, 6);
+      ctx.fillStyle = "#246bff";
+      ctx.fillRect(x + 8, y + 14, 17, 6);
+      ctx.fillStyle = "#d93b3b";
+      ctx.fillRect(x + 10, y + 8, 14, 6);
+      ctx.fillStyle = "#fff8e7";
+      ctx.fillRect(x + 20, y + 9, 4, 4);
+    } else if (ch === "b") {
+      // Classroom chair rows: slow to cross.
+      ctx.fillStyle = "#7699b8";
+      ctx.fillRect(x + 4, y + 8, 9, 9);
+      ctx.fillRect(x + 19, y + 8, 9, 9);
+      ctx.fillStyle = "#486581";
+      ctx.fillRect(x + 4, y + 5, 9, 4);
+      ctx.fillRect(x + 19, y + 5, 9, 4);
+      ctx.fillRect(x + 6, y + 17, 2, 5);
+      ctx.fillRect(x + 21, y + 17, 2, 5);
+    } else if (ch === "w") {
+      // Board spotlight zone: easier for the lecturer to notice you.
+      ctx.fillStyle = "rgba(255,255,255,0.4)";
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = "#14532d";
+      ctx.fillRect(x + 3, y + 3, TILE - 6, 8);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + 6, y + 6, 12, 1);
+      ctx.fillRect(x + 6, y + 8, 8, 1);
+    } else if (ch === "s") {
+      // Slippery spill: faster, less control.
+      ctx.fillStyle = "rgba(127,212,255,0.55)";
+      ctx.beginPath();
+      ctx.ellipse(x + 16, y + 17, 13, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.beginPath();
+      ctx.ellipse(x + 11, y + 14, 5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ff9f1c";
+      ctx.fillRect(x + 20, y + 11, 4, 3);
+    } else if (ch === "R") {
+      // Graduation red carpet: fast but exposed.
+      ctx.fillStyle = "#c1121f";
+      ctx.fillRect(x, y, TILE, TILE);
+      ctx.fillStyle = "#ffd23f";
+      ctx.fillRect(x + 2, y, 2, TILE);
+      ctx.fillRect(x + TILE - 4, y, 2, TILE);
+      ctx.fillRect(x + 14, y + 4, 4, 7);
+      ctx.fillRect(x + 14, y + 21, 4, 7);
+    }
+  }
+
+  const SPECIAL_TILES = "%rnbwsR";
+
   function drawTiles() {
     const theme = level.theme;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
         const x = col * TILE;
         const y = row * TILE;
-        if (grid[row][col] === "#") {
-          ctx.fillStyle = theme.wall;
-          ctx.fillRect(x, y, TILE, TILE);
-          ctx.fillStyle = theme.wallLight;
-          ctx.fillRect(x, y, TILE, 5);
-          ctx.fillStyle = theme.wallDark;
-          ctx.fillRect(x, y + TILE - 5, TILE, 5);
-          ctx.fillRect(x, y, 4, TILE);
-          // Brick mortar lines give a chunky pixel feel.
-          ctx.fillStyle = theme.wallDark;
-          const offset = (row % 2 === 0) ? 8 : 20;
-          ctx.fillRect(x + offset, y + 5, 3, TILE - 10);
-          ctx.fillRect(x + 3, y + 16, TILE - 6, 3);
+        const cell = grid[row][col];
+        if (cell === "#") {
+          drawWallTile(theme, x, y, col, row);
         } else {
           ctx.fillStyle = (col + row) % 2 === 0 ? theme.floorA : theme.floorB;
           ctx.fillRect(x, y, TILE, TILE);
-          if (hash2(col, row) < 18) {
-            ctx.fillStyle = "rgba(60,50,20,0.16)";
-            ctx.fillRect(x + 6 + (hash2(row, col) % 16), y + 7 + (hash2(col * 3, row) % 16), 4, 3);
+          if (SPECIAL_TILES.includes(cell)) {
+            drawSpecialTile(cell, x, y, col, row);
+          } else if (cell === ".") {
+            drawFloorProp(theme, x, y, col, row);
+            if (hash2(col, row) < 12) {
+              ctx.fillStyle = "rgba(60,50,20,0.12)";
+              ctx.fillRect(x + 6 + (hash2(row, col) % 16), y + 7 + (hash2(col * 3, row) % 16), 4, 3);
+            }
           }
         }
       }
@@ -690,7 +918,109 @@
     ctx.restore();
   }
 
+  function drawDosenSprite(boss) {
+    const info = (level.theme && level.theme.boss) || {};
+    const shirt = info.shirt || "#e63946";
+    const pants = info.pants || "#26324d";
+    const hair = info.hair || "#2b2b2b";
+    const bob = Math.abs(Math.sin(boss.phase)) * 1.5;
+    ctx.save();
+    ctx.translate(boss.x, boss.y - bob);
+
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.fillRect(-10, 12, 20, 4);
+
+    const U = 2;
+    const r = (x, y, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect((x - 8) * U, (y - 8) * U, w * U, h * U);
+    };
+    const facingLeft = boss.dirX < 0;
+    const frame = Math.floor(boss.phase / 2) % 2;
+
+    // Legs + shoes.
+    r(4, 11, 3, frame === 0 ? 4 : 3, pants);
+    r(9, 11, 3, frame === 0 ? 3 : 4, pants);
+    r(4, 14, 3, 1, "#141414");
+    r(9, 14, 3, 1, "#141414");
+
+    // Torso + arms.
+    r(3, 7, 10, 4, shirt);
+    r(2, 7, 1, 4, shirt);
+    r(13, 7, 1, 4, shirt);
+    r(2, 11, 1, 1, "#e8b48c");
+    r(13, 11, 1, 1, "#e8b48c");
+
+    // Head.
+    r(4, 3, 8, 4, "#e8b48c");
+    r(3, 2, 10, 2, hair);
+    r(3, 4, 1, 2, hair);
+    r(12, 4, 1, 2, hair);
+    if (info.glasses) {
+      r(4, 5, 3, 1, "#191225");
+      r(9, 5, 3, 1, "#191225");
+      r(7, 5, 2, 1, "#191225");
+    } else {
+      r(5, 5, 1, 1, "#191225");
+      r(10, 5, 1, 1, "#191225");
+    }
+    r(7, 6, 2, 1, "#9a5638");
+
+    // Per-level accessory in the right hand.
+    const acc = info.accessory || "cap";
+    if (acc === "cap") {
+      r(3, 1, 10, 2, "#e63946");
+      r(facingLeft ? 1 : 12, 2, 4, 1, "#e63946");
+    } else if (acc === "book") {
+      r(13, 8, 3, 4, "#8b5a2b");
+      r(14, 9, 2, 2, "#fff8e7");
+    } else if (acc === "pointer") {
+      r(14, 4, 1, 7, "#ffd23f");
+      r(14, 3, 1, 1, "#d93b3b");
+    } else if (acc === "tray") {
+      r(12, 10, 5, 1, "#d9dee8");
+      r(13, 8, 3, 2, "#ff9f1c");
+    } else if (acc === "scroll") {
+      r(14, 7, 2, 5, "#fff8e7");
+      r(14, 8, 2, 1, "#ffd23f");
+      r(14, 11, 2, 1, "#ffd23f");
+    }
+
+    ctx.restore();
+
+    // Alert bubble: "!" while chasing, "?" while searching last seen tile.
+    let symbol = null;
+    let bubbleColor = "#d93b3b";
+    if (boss.state === "chase") {
+      symbol = "!";
+      bubbleColor = "#d93b3b";
+    } else if (boss.state === "search") {
+      symbol = "?";
+      bubbleColor = "#e0a800";
+    }
+    if (symbol) {
+      const bx = boss.x - 6;
+      const by = boss.y - 34 + Math.sin(animTime * 6) * 1.5;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(bx, by, 12, 14);
+      ctx.fillStyle = "#191225";
+      ctx.fillRect(bx - 1, by - 1, 14, 2);
+      ctx.fillRect(bx - 1, by + 13, 14, 2);
+      ctx.fillRect(bx - 1, by, 2, 14);
+      ctx.fillRect(bx + 11, by, 2, 14);
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = bubbleColor;
+      ctx.fillText(symbol, boss.x, by + 8);
+    }
+  }
+
   function drawEnemySprite(enemy) {
+    if (enemy.type === "dosen") {
+      drawDosenSprite(enemy);
+      return;
+    }
     ctx.save();
     ctx.translate(enemy.x, enemy.y + Math.sin(enemy.phase) * 1.6);
     ctx.rotate(Math.sin(enemy.phase * 0.8) * 0.1);
