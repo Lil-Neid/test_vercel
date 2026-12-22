@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#141a33" />
+  <meta name="description" content="Kampus Maze Pixel — game maze pixel tentang mahasiswa yang mengumpulkan berkas dan menghindari monster tugas & deadline di setiap gedung kampus." />
+  <title>Kampus Maze Pixel</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <h1>Kampus Maze Pixel</h1>
+      <p>Kumpulkan semua berkas di tiap gedung, hindari monster tugas &amp; deadline, lalu capai pintu keluar sebelum nyawamu habis.</p>
+    </header>
+
+    <section class="hud" aria-label="Status permainan">
+      <div class="hud-group hud-level">
+        <span class="hud-label">Level</span>
+        <strong id="levelLabel">—</strong>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">Nyawa</span>
+        <span id="hearts" class="hearts" role="img" aria-label="3 nyawa">♥♥♥</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label" id="itemLabelHud">Item</span>
+        <strong id="itemLabel">0/0</strong>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">Skor</span>
+        <strong id="scoreLabel">0</strong>
+      </div>
+      <div class="hud-group hud-controls">
+        <button id="pauseBtn" type="button" class="icon-btn" aria-label="Jeda / lanjutkan" title="Jeda (P)">⏸</button>
+        <button id="muteBtn" type="button" class="icon-btn" aria-label="Bisukan suara" aria-pressed="false" title="Suara (M)">🔊</button>
+        <label class="volume-wrap">
+          <span class="hud-label">Vol</span>
+          <input id="volumeInput" type="range" min="0" max="100" value="50" aria-label="Volume suara" />
+        </label>
+      </div>
+    </section>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="gameCanvas" width="544" height="352" aria-label="Area permainan Kampus Maze Pixel"></canvas>
+
+      <div class="overlay" id="menuScreen">
+        <div class="panel">
+          <h2>🎓 Kampus Maze Pixel</h2>
+          <p>Mainkan mahasiswa yang harus menyelesaikan maze di 5 gedung kampus:</p>
+          <ol class="level-list">
+            <li>Gerbang &amp; Taman Kampus</li>
+            <li>Perpustakaan</li>
+            <li>Gedung Kelas</li>
+            <li>Kantin &amp; Pusat Mahasiswa</li>
+            <li>Aula Wisuda</li>
+          </ol>
+          <p class="howto">
+            Kumpulkan semua item wajib, lalu pintu akan terbuka.
+            Sentuhan monster tugas/deadline mengurangi 1 nyawa (kamu punya 3).
+          </p>
+          <p class="howto">⌨️ WASD / panah · 📱 D-pad di layar · P jeda · M bisu</p>
+          <button id="startBtn" type="button" class="primary-btn">▶ Mulai Bermain</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="pauseScreen" hidden>
+        <div class="panel">
+          <h2>⏸ Jeda</h2>
+          <p>Gedung ditunggu, tapi istirahat sebentar boleh.</p>
+          <button id="resumeBtn" type="button" class="primary-btn">▶ Lanjutkan</button>
+          <button id="restartFromPauseBtn" type="button" class="ghost-btn">↺ Ulang Level</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="levelCompleteScreen" hidden>
+        <div class="panel">
+          <h2>✅ Level Selesai!</h2>
+          <p id="levelCompleteText">Kamu berhasil keluar gedung.</p>
+          <button id="nextLevelBtn" type="button" class="primary-btn">➡ Lanjut Gedung Berikutnya</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="gameOverScreen" hidden>
+        <div class="panel danger">
+          <h2>💀 Game Over</h2>
+          <p id="gameOverText">Nyawamu habis oleh tugas dan deadline.</p>
+          <button id="retryBtn" type="button" class="primary-btn">↺ Coba Lagi Level Ini</button>
+          <button id="menuFromGameOverBtn" type="button" class="ghost-btn">🏠 Ke Menu</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="victoryScreen" hidden>
+        <div class="panel victory">
+          <h2>🎓 Wisuda!</h2>
+          <p id="victoryText">Selamat, kamu lulus semua maze kampus!</p>
+          <button id="playAgainBtn" type="button" class="primary-btn">▶ Main Lagi</button>
+          <button id="menuFromVictoryBtn" type="button" class="ghost-btn">🏠 Ke Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="touch-controls" aria-label="Kontrol sentuh">
+      <span></span>
+      <button type="button" data-dir="up" aria-label="Atas">▲</button>
+      <span></span>
+      <button type="button" data-dir="left" aria-label="Kiri">◀</button>
+      <span class="dpad-center">✥</span>
+      <button type="button" data-dir="right" aria-label="Kanan">▶</button>
+      <span></span>
+      <button type="button" data-dir="down" aria-label="Bawah">▼</button>
+      <span></span>
+    </div>
+
+    <p class="hint">
+      Desktop: WASD / tombol panah untuk bergerak · <strong>P</strong> jeda · <strong>M</strong> suara.
+      HP: gunakan D-pad di bawah layar.
+    </p>
+  </main>
+
+  <script src="levels.js"></script>
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
