@@ -138,6 +138,8 @@ sound.pickup(2);
 sound.heart();
 sound.doorUnlock();
 sound.hurt();
+sound.alert();
+sound.rustle();
 sound.levelComplete();
 sound.gameOver();
 sound.victory();
